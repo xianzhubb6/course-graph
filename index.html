@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>南昌工学院 · 课程图形数据库</title>
+<style>
+:root{
+  --bg:#0a0f19; --bg2:#0e1523; --panel:#111a2a; --panel2:#0c1421;
+  --line:#1e2c42; --line2:#2a3b57;
+  --txt:#e8eefb; --dim:#8ea3c2; --dim2:#6b7f9c;
+  --accent:#6ea8fe;
+  --c-course:#9b8cff; --c-teacher:#38bdf8; --c-room:#34d399; --c-class:#fbbf24; --c-time:#94a3b8;
+  --r-course:#38bdf8; --r-room:#34d399; --r-time:#7c8ba1; --r-class:#fbbf24;
+  --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:radial-gradient(1200px 700px at 15% -10%, #16233a 0%, var(--bg) 55%) fixed;
+  color:var(--txt); font:14px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased; overflow:hidden;
+}
+.app{height:100vh; display:flex; flex-direction:column}
+
+/* ---------- header ---------- */
+header{
+  display:flex; align-items:center; gap:22px; padding:12px 22px;
+  border-bottom:1px solid var(--line); background:rgba(10,15,25,.72); backdrop-filter:blur(12px);
+  flex-wrap:wrap;
+}
+.brand{display:flex; align-items:center; gap:12px; min-width:0}
+.logo{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  background:linear-gradient(135deg,#6d5efc,#2ea6ff 60%,#34d399);
+  display:grid;place-items:center;font-weight:800;font-size:17px;color:#06101f;
+  box-shadow:0 6px 18px rgba(79,123,255,.35);
+}
+h1{margin:0;font-size:17px;letter-spacing:.2px;font-weight:650;white-space:nowrap}
+h1 .tag{
+  font-size:10px;font-weight:700;letter-spacing:1px;color:#8fb4ff;
+  border:1px solid #2f4a76;background:#132340;border-radius:5px;padding:1px 6px;margin-left:8px;
+  vertical-align:2px;text-transform:uppercase;
+}
+.sub{margin:1px 0 0;color:var(--dim2);font-size:12px}
+.stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.chip{
+  display:flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line);
+  border-radius:9px;background:var(--panel2);font-size:12px;color:var(--dim);white-space:nowrap;
+}
+.chip b{color:var(--txt);font-size:14px;font-variant-numeric:tabular-nums;font-weight:650}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+/* ---------- layout ---------- */
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:0}
+.stage{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.stage-head{
+  display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(12,20,33,.9),rgba(12,20,33,0));
+}
+.legend{display:flex;gap:6px;flex-wrap:wrap}
+.lg{
+  display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;font-size:12px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--dim);cursor:pointer;user-select:none;
+  transition:.15s;
+}
+.lg:hover{border-color:var(--line2);color:var(--txt)}
+.lg.off{opacity:.32}
+.lg i{width:9px;height:9px;border-radius:3px;display:block}
+.search{
+  margin-left:auto;position:relative;flex:none;
+}
+.search input{
+  width:230px;padding:7px 12px 7px 30px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--txt);font-size:13px;outline:none;transition:.15s;
+}
+.search input:focus{border-color:#3d6ea8;box-shadow:0 0 0 3px rgba(56,132,255,.12);width:270px}
+.search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.45}
+
+.canvas-wrap{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas.grabbing{cursor:grabbing}
+.hint{
+  position:absolute;left:14px;bottom:12px;font-size:11.5px;color:var(--dim2);
+  background:rgba(10,15,25,.72);border:1px solid var(--line);padding:5px 10px;border-radius:8px;
+  pointer-events:none;backdrop-filter:blur(6px);
+}
+.zoomer{position:absolute;right:14px;bottom:12px;display:flex;flex-direction:column;gap:5px}
+.zoomer button{
+  width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(13,21,34,.9);
+  color:var(--dim);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;transition:.15s;
+}
+.zoomer button:hover{color:var(--txt);border-color:var(--line2);background:#16223a}
+.tooltip{
+  position:absolute;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:12px;
+  background:rgba(8,13,22,.95);border:1px solid var(--line2);color:var(--txt);opacity:0;transition:opacity .12s;
+  max-width:280px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:5;
+}
+
+/* ---------- side panel ---------- */
+.side{
+  display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);
+  background:linear-gradient(180deg,var(--bg2),#0b1220);
+}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
+.tabs button{
+  flex:1;padding:8px 6px;border:0;background:transparent;color:var(--dim2);cursor:pointer;
+  font-size:12.5px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;transition:.15s;
+}
+.tabs button:hover{color:var(--txt)}
+.tabs button.on{color:var(--txt);border-bottom-color:var(--accent);background:rgba(110,168,254,.07)}
+.pane{flex:1;min-height:0;display:none;flex-direction:column;overflow:hidden}
+.pane.on{display:flex}
+.pane-pad{padding:12px 14px}
+textarea#cypher{
+  margin:12px 14px 0;height:118px;resize:vertical;padding:11px 12px;border-radius:10px;
+  border:1px solid var(--line);background:#080d17;color:#cfe0ff;
+  font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,"Cascadia Mono",monospace;outline:none;
+  transition:.15s;
+}
+textarea#cypher:focus{border-color:#3d6ea8;box-shadow:0 0 0 3px rgba(56,132,255,.1)}
+.row{display:flex;align-items:center;gap:8px;padding:9px 14px}
+button.primary{
+  padding:7px 16px;border-radius:9px;border:1px solid #3d6ea8;
+  background:linear-gradient(180deg,#2f6fd0,#23539e);color:#fff;cursor:pointer;font-size:13px;font-weight:600;
+  box-shadow:0 4px 14px rgba(46,108,208,.28);
+}
+button.primary:hover{filter:brightness(1.1)}
+button.ghost{
+  padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--dim);cursor:pointer;font-size:12.5px;
+}
+button.ghost:hover{color:var(--txt);border-color:var(--line2)}
+#qstatus{font-size:12px;color:var(--dim2);margin-left:auto}
+.examples{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.ex{
+  font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px dashed #2b3d5b;
+  background:rgba(110,168,254,.05);color:#9dc0ef;cursor:pointer;transition:.15s;
+}
+.ex:hover{background:rgba(110,168,254,.14);border-style:solid;color:#cfe3ff}
+.result{flex:1;min-height:0;overflow:auto;padding:0 14px 16px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th{
+  position:sticky;top:0;background:#0d1727;text-align:left;padding:7px 10px;color:var(--dim);
+  font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1;
+}
+td{padding:6px 10px;border-bottom:1px solid rgba(30,44,66,.55);color:var(--txt);vertical-align:top}
+tr:hover td{background:rgba(110,168,254,.05)}
+.badge{
+  display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:600;
+  border:1px solid currentColor;opacity:.95;
+}
+.empty{color:var(--dim2);font-size:12.5px;padding:18px 4px;text-align:center}
+.err{color:var(--err);font-size:12.5px;padding:10px 12px;background:rgba(248,113,113,.08);
+  border:1px solid rgba(248,113,113,.28);border-radius:9px;white-space:pre-wrap;font-family:ui-monospace,monospace}
+
+/* detail */
+#pane-detail .pane-pad{overflow:auto;flex:1}
+.dtitle{display:flex;align-items:center;gap:9px;margin:2px 0 4px;font-size:16px;font-weight:650}
+.dsub{color:var(--dim2);font-size:12px;margin-bottom:14px}
+.kv{display:grid;grid-template-columns:88px 1fr;gap:7px 10px;font-size:12.5px;margin-bottom:16px}
+.kv .k{color:var(--dim2)}
+.kv .v{color:var(--txt);word-break:break-word}
+.relhead{font-size:12px;color:var(--dim2);text-transform:uppercase;letter-spacing:.6px;margin:16px 0 7px}
+.rel{
+  display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;cursor:pointer;
+  border:1px solid transparent;font-size:12.5px;transition:.12s;
+}
+.rel:hover{background:rgba(110,168,254,.08);border-color:var(--line)}
+.rel .arrow{color:var(--dim2);font-size:11px}
+.rel .t{color:var(--dim2);font-size:11px;margin-left:auto;font-family:ui-monospace,monospace}
+
+/* schema */
+.schema{font-size:12.5px}
+.snode{
+  display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel2);margin-bottom:7px;
+}
+.snode .nm{font-weight:650}
+.snode .pr{color:var(--dim2);font-size:11.5px;font-family:ui-monospace,monospace;margin-left:auto;text-align:right}
+.srel{
+  display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:9px;
+  background:rgba(110,168,254,.05);border:1px solid var(--line);margin-bottom:7px;
+  font-family:ui-monospace,monospace;font-size:11.5px;color:#a8c6ee;flex-wrap:wrap;
+}
+.srel .ty{color:#7ee0ff;font-weight:700}
+.note{
+  font-size:11.5px;color:var(--dim2);line-height:1.7;border-left:2px solid var(--line2);
+  padding:2px 0 2px 11px;margin-top:12px;
+}
+.h2{font-size:12px;letter-spacing:.6px;color:var(--dim2);text-transform:uppercase;margin:16px 0 8px}
+
+footer{
+  padding:6px 22px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim2);
+  display:flex;gap:16px;flex-wrap:wrap;background:rgba(8,12,20,.6);
+}
+footer b{color:var(--dim);font-weight:600}
+
+@media (max-width:1000px){
+  body{overflow:auto}
+  .app{height:auto}
+  main{grid-template-columns:1fr}
+  .stage{height:60vh}
+  .side{border-left:0;border-top:1px solid var(--line);height:70vh}
+  .search input{width:150px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">图</div>
+      <div>
+        <h1>课程图形数据库<span class="tag">Graph Database</span></h1>
+        <p class="sub" id="subtitle">南昌工学院 · 课程 / 教师 / 教室 / 班级 / 时间 知识图谱</p>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="stage-head">
+        <div class="legend" id="legend"></div>
+        <div class="search">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14" stroke-linecap="round"/>
+          </svg>
+          <input id="search" placeholder="搜索课程 / 教师 / 教室…" autocomplete="off">
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="graph"></canvas>
+        <div class="hint">滚轮缩放 · 空白处拖动平移 · 拖动节点调整位置 · 点击节点查看详情</div>
+        <div class="zoomer">
+          <button id="zin" title="放大">+</button>
+          <button id="zout" title="缩小">−</button>
+          <button id="zfit" title="适应窗口">⤢</button>
+        </div>
+        <div class="tooltip" id="tooltip"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="tabs">
+        <button data-tab="query" class="on">Cypher 查询</button>
+        <button data-tab="detail">节点详情</button>
+        <button data-tab="schema">图模式</button>
+      </div>
+
+      <div class="pane on" id="pane-query">
+        <textarea id="cypher" spellcheck="false"></textarea>
+        <div class="row">
+          <button class="primary" id="run">运行 ▶</button>
+          <button class="ghost" id="reset">重置示例</button>
+          <span id="qstatus"></span>
+        </div>
+        <div class="examples" id="examples"></div>
+        <div class="result" id="result"></div>
+      </div>
+
+      <div class="pane" id="pane-detail">
+        <div class="pane-pad" id="detail"></div>
+      </div>
+
+      <div class="pane" id="pane-schema">
+        <div class="pane-pad schema" id="schema"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span><b>数据源</b> 南昌工学院.ics（WakeUpSchedule 导出，32 条课表事件）</span>
+    <span><b>学期</b> 2026-2027 学年第一学期 · 起始周 <span id="termstart">—</span></span>
+    <span><b>说明</b> 源文件不含「班级」字段，班级节点按专业/年级派生，仅作模式演示</span>
+  </footer>
+</div>
+
+<script src="assets/data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var G = window.GRAPH;
+  var NODES = G.nodes, LINKS = G.links, META = G.meta;
+  var byId = new Map(NODES.map(function (n) { return [n.id, n]; }));
+  var adj = new Map(NODES.map(function (n) { return [n.id, []]; }));
+  LINKS.forEach(function (l, i) { l.i = i; adj.get(l.source).push(l); adj.get(l.target).push(l); });
+
+  var LABEL = {
+    Course: { c: '#9b8cff', r: 21, cn: '课程' },
+    Teacher: { c: '#38bdf8', r: 15, cn: '教师' },
+    Classroom: { c: '#34d399', r: 13, cn: '教室' },
+    Class: { c: '#fbbf24', r: 14, cn: '班级' },
+    TimeSlot: { c: '#94a3b8', r: 11, cn: '时间段' }
+  };
+  var REL = {
+    TAUGHT_BY: { c: '#38bdf8', cn: '任课教师' },
+    HELD_IN: { c: '#34d399', cn: '上课教室' },
+    SCHEDULED_AT: { c: '#7c8ba1', cn: '上课时间' },
+    ENROLLS_IN: { c: '#fbbf24', cn: '修读课程' }
+  };
+  var PROP_CN = {
+    name: '名称', code: '课程编号', credit: '学分', hours: '学时', title: '职称', role: '角色',
+    campus: '校区', room: '教室', weekday: '星期', periods: '节次', time: '时间',
+    major: '专业', grade: '年级', size: '人数', weeks: '周次'
+  };
+  var nodeName = function (n) {
+    return n.name || n.id;
+  };
+  var nodeLabel = function (n) {
+    if (n.label === 'TimeSlot') {
+      return (n.weekday || '') + ' ' + String(n.periods || '').replace(/^第/, '').replace(/节$/, '') + '节';
+    }
+    if (n.label === 'Classroom') return n.room || n.name;
+    return n.name || n.id;
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  header / legend / schema
+   * ------------------------------------------------------------------ */
+  var counts = { Course: 0, Teacher: 0, Classroom: 0, Class: 0, TimeSlot: 0 };
+  NODES.forEach(function (n) { counts[n.label]++; });
+  document.getElementById('stats').innerHTML = Object.keys(LABEL).map(function (k) {
+    return '<div class="chip"><i class="dot" style="background:' + LABEL[k].c + '"></i>' +
+      LABEL[k].cn + ' <b>' + (counts[k] || 0) + '</b></div>';
+  }).join('') + '<div class="chip">关系 <b>' + LINKS.length + '</b></div>';
+
+  document.getElementById('termstart').textContent = META.termStart;
+  document.getElementById('subtitle').textContent =
+    '南昌工学院 · ' + META.term + ' · 课程 / 教师 / 教室 / 班级 / 时间 知识图谱';
+
+  var hidden = new Set();
+  var legendEl = document.getElementById('legend');
+  legendEl.innerHTML = Object.keys(LABEL).map(function (k) {
+    return '<div class="lg" data-label="' + k + '"><i style="background:' + LABEL[k].c +
+      '"></i>' + LABEL[k].cn + ' ' + (counts[k] || 0) + '</div>';
+  }).join('');
+  legendEl.addEventListener('click', function (e) {
+    var el = e.target.closest('.lg'); if (!el) return;
+    var k = el.dataset.label;
+    if (hidden.has(k)) { hidden.delete(k); el.classList.remove('off'); }
+    else { hidden.add(k); el.classList.add('off'); }
+    draw();
+  });
+
+  /* ------------------------------------------------------------------ *
+   *  force layout
+   * ------------------------------------------------------------------ */
+  var canvas = document.getElementById('graph');
+  var ctx = canvas.getContext('2d');
+  var view = { k: 1, x: 0, y: 0 };
+  var W = 800, H = 600, DPR = window.devicePixelRatio || 1;
+
+  NODES.forEach(function (n, i) {
+    var ring = { Course: 0.26, Class: 0.42, Teacher: 0.52, Classroom: 0.62, TimeSlot: 0.72 }[n.label] || 0.6;
+    var a = (i / NODES.length) * Math.PI * 2 + (n.label === 'Course' ? 0 : 0.4);
+    n.x = Math.cos(a) * ring * Math.min(W, H) * 1.4;
+    n.y = Math.sin(a) * ring * Math.min(W, H) * 1.4;
+    n.vx = 0; n.vy = 0;
+  });
+
+  var sim = { alpha: 1, running: true };
+  var CHARGE = 4800, LINK_DIST = 168, GRAVITY = 0.02;
+
+  function tick() {
+    var a = sim.alpha;
+    if (a < 0.004) { sim.running = false; return; }
+    var i, j, n, m, dx, dy, d, f;
+
+    for (i = 0; i < NODES.length; i++) {
+      n = NODES[i];
+      for (j = i + 1; j < NODES.length; j++) {
+        m = NODES[j];
+        dx = m.x - n.x; dy = m.y - n.y;
+        d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+        if (d > 620) continue;
+        f = CHARGE * a / (d * d);
+        if (d < 40) f *= 2.2;
+        dx = dx / d * f; dy = dy / d * f;
+        n.vx -= dx; n.vy -= dy; m.vx += dx; m.vy += dy;
+      }
+    }
+    for (i = 0; i < LINKS.length; i++) {
+      var l = LINKS[i];
+      n = byId.get(l.source); m = byId.get(l.target);
+      dx = m.x - n.x; dy = m.y - n.y;
+      d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+      var target = LINK_DIST + (l.type === 'ENROLLS_IN' ? 34 : 0);
+      f = (d - target) * 0.014 * a;
+      dx = dx / d * f; dy = dy / d * f;
+      n.vx += dx; n.vy += dy; m.vx -= dx; m.vy -= dy;
+    }
+    for (i = 0; i < NODES.length; i++) {
+      n = NODES[i];
+      n.vx -= n.x * GRAVITY * a;
+      n.vy -= n.y * GRAVITY * a;
+      if (n === dragNode) { n.vx = 0; n.vy = 0; continue; }
+      n.vx *= 0.84; n.vy *= 0.84;
+      n.x += n.vx * 0.6; n.y += n.vy * 0.6;
+    }
+    sim.alpha *= 0.986;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  drawing
+   * ------------------------------------------------------------------ */
+  var hover = null, selected = null, dragNode = null, highlight = null, searchHit = null;
+
+  function isDim(n) {
+    if (hidden.has(n.label)) return true;
+    if (searchHit && searchHit.size && !searchHit.has(n.id)) return true;
+    return false;
+  }
+
+  function activeSet() {
+    var s = null;
+    var focus = hover || selected;
+    if (focus) {
+      s = new Set([focus.id]);
+      adj.get(focus.id).forEach(function (l) {
+        s.add(l.source); s.add(l.target);
+      });
+    }
+    if (highlight && highlight.size) {
+      s = s || new Set();
+      highlight.forEach(function (id) { s.add(id); });
+    }
+    return s;
+  }
+
+  function draw() {
+    var w = canvas.width / DPR, h = canvas.height / DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(view.x, view.y);
+    ctx.scale(view.k, view.k);
+
+    var act = activeSet();
+
+    // links
+    LINKS.forEach(function (l) {
+      var a = byId.get(l.source), b = byId.get(l.target);
+      if (!a || !b) return;
+      if (hidden.has(a.label) || hidden.has(b.label)) return;
+      var on = act ? (act.has(a.id) && act.has(b.id)) : true;
+      var col = REL[l.type] ? REL[l.type].c : '#5b6b85';
+      ctx.globalAlpha = on ? (act ? 0.95 : 0.42) : 0.07;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = (act && on ? 2.1 : 1.2) / view.k;
+      var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var rr = (LABEL[a.label] ? LABEL[a.label].r : 12) + 2;
+      var rr2 = (LABEL[b.label] ? LABEL[b.label].r : 12) + 4;
+      var x1 = a.x + dx / len * rr, y1 = a.y + dy / len * rr;
+      var x2 = b.x - dx / len * rr2, y2 = b.y - dy / len * rr2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+      if (act && on) {
+        var ang = Math.atan2(y2 - y1, x2 - x1), hd = 7 / view.k;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - hd * Math.cos(ang - 0.42), y2 - hd * Math.sin(ang - 0.42));
+        ctx.lineTo(x2 - hd * Math.cos(ang + 0.42), y2 - hd * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fillStyle = col; ctx.globalAlpha = 0.95; ctx.fill();
+        if (view.k > 0.72) {
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = col;
+          ctx.font = (10 / view.k) + 'px ui-monospace,monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(l.type, (x1 + x2) / 2, (y1 + y2) / 2 - 4 / view.k);
+        }
+      }
+    });
+    ctx.globalAlpha = 1;
+
+    // nodes
+    var labelQueue = [];
+    NODES.forEach(function (n) {
+      if (hidden.has(n.label)) return;
+      var st = LABEL[n.label] || { c: '#8899aa', r: 12 };
+      var on = act ? act.has(n.id) : true;
+      var alpha = on ? 1 : 0.16;
+      var r = st.r;
+
+      ctx.globalAlpha = alpha;
+      if (on && act) {
+        ctx.beginPath(); ctx.arc(n.x, n.y, r + 7, 0, Math.PI * 2);
+        ctx.fillStyle = st.c; ctx.globalAlpha = 0.16; ctx.fill();
+        ctx.globalAlpha = alpha;
+      }
+      var g = ctx.createRadialGradient(n.x - r * 0.35, n.y - r * 0.4, r * 0.15, n.x, n.y, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.28, st.c);
+      g.addColorStop(1, st.c);
+      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = (n === selected ? 3 : 1.4) / view.k;
+      ctx.strokeStyle = n === selected ? '#ffffff' : 'rgba(6,10,18,.55)';
+      ctx.stroke();
+
+      if (n.label === 'Course') {
+        ctx.fillStyle = '#0a0f19';
+        ctx.font = '700 ' + (9.5 / view.k) + 'px ui-monospace,monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(n.code.slice(1), n.x, n.y + 0.5);
+      }
+
+      var focus = (n === selected || n === hover || (act && act.has(n.id)));
+      var showLabel = n.label === 'Course' || focus ||
+        (n.label === 'Teacher' && view.k >= 0.72) ||
+        view.k >= 1.0;
+      if (showLabel) labelQueue.push({ n: n, focus: focus, on: on, r: r });
+      ctx.globalAlpha = 1;
+    });
+
+    // ---- labels, with simple screen-space collision avoidance ----
+    labelQueue.sort(function (a, b) { return (b.focus ? 1 : 0) - (a.focus ? 1 : 0); });
+    var boxes = [];
+    labelQueue.forEach(function (item) {
+      var n = item.n;
+      var fs = item.focus ? 11.5 : 10.5;
+      var text = nodeLabel(n);
+      if (text.length > 13) text = text.slice(0, 12) + '…';
+      var lx = n.x, ly = n.y + item.r + 5 / view.k;
+      var sx = lx * view.k + view.x, sy = ly * view.k + view.y;
+      var w = text.length * fs * 0.95, h = fs * 1.25;
+      var rect = { x: sx - w / 2, y: sy, w: w, h: h };
+      if (!item.focus) {
+        for (var bi = 0; bi < boxes.length; bi++) {
+          var b = boxes[bi];
+          if (rect.x < b.x + b.w + 2 && rect.x + rect.w + 2 > b.x &&
+              rect.y < b.y + b.h + 2 && rect.y + rect.h + 2 > b.y) return;
+        }
+      }
+      boxes.push(rect);
+      ctx.globalAlpha = item.on ? 1 : 0.12;
+      ctx.font = (fs / view.k) + 'px system-ui,"Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.lineWidth = 3 / view.k;
+      ctx.strokeStyle = 'rgba(8,13,22,.88)';
+      ctx.strokeText(text, lx, ly);
+      ctx.fillStyle = item.focus ? '#ffffff' : (item.on ? '#c9d8ef' : '#7b8ba5');
+      ctx.fillText(text, lx, ly);
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  canvas sizing / interaction
+   * ------------------------------------------------------------------ */
+  function resize() {
+    var rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(320, rect.width); H = Math.max(240, rect.height);
+    DPR = window.devicePixelRatio || 1;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    draw();
+  }
+
+  function screenToWorld(sx, sy) {
+    return { x: (sx - view.x) / view.k, y: (sy - view.y) / view.k };
+  }
+  function pick(sx, sy) {
+    var p = screenToWorld(sx, sy), best = null, bd = 1e9;
+    NODES.forEach(function (n) {
+      if (hidden.has(n.label)) return;
+      var r = (LABEL[n.label] ? LABEL[n.label].r : 12) + 5;
+      var d = Math.hypot(n.x - p.x, n.y - p.y);
+      if (d < r && d < bd) { bd = d; best = n; }
+    });
+    return best;
+  }
+
+  var panStart = null;
+  canvas.addEventListener('mousedown', function (e) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    var n = pick(sx, sy);
+    if (n) {
+      dragNode = n; n.vx = 0; n.vy = 0;
+      canvas.style.cursor = 'grabbing';
+    } else {
+      panStart = { x: sx, y: sy, vx: view.x, vy: view.y };
+      canvas.classList.add('grabbing');
+    }
+  });
+  window.addEventListener('mousemove', function (e) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    if (dragNode) {
+      var p = screenToWorld(sx, sy);
+      dragNode.x = p.x; dragNode.y = p.y;
+      if (!sim.running) { sim.running = true; sim.alpha = Math.max(sim.alpha, 0.35); }
+      draw();
+      return;
+    }
+    if (panStart) {
+      view.x = panStart.vx + (sx - panStart.x);
+      view.y = panStart.vy + (sy - panStart.y);
+      draw();
+      return;
+    }
+    if (sx < 0 || sy < 0 || sx > W || sy > H) { setHover(null); return; }
+    setHover(pick(sx, sy));
+    var tip = document.getElementById('tooltip');
+    if (hover) {
+      tip.style.opacity = 1;
+      tip.style.left = (sx + 14) + 'px';
+      tip.style.top = (sy + 14) + 'px';
+      tip.innerHTML = '<b>' + LABEL[hover.label].cn + '</b> · ' + esc(nodeLabel(hover)) +
+        (hover.code ? ' <span style="color:#8ea3c2">(' + hover.code + ')</span>' : '');
+      canvas.style.cursor = 'pointer';
+    } else {
+      tip.style.opacity = 0;
+      canvas.style.cursor = 'grab';
+    }
+  });
+  window.addEventListener('mouseup', function () {
+    dragNode = null; panStart = null;
+    canvas.classList.remove('grabbing');
+  });
+  canvas.addEventListener('mouseleave', function () { setHover(null); document.getElementById('tooltip').style.opacity = 0; });
+
+  function setHover(n) {
+    if (hover === n) return;
+    hover = n; draw();
+  }
+
+  canvas.addEventListener('click', function (e) {
+    var rect = canvas.getBoundingClientRect();
+    var n = pick(e.clientX - rect.left, e.clientY - rect.top);
+    if (n) { selectNode(n); return; }
+    if (selected) {
+      selected = null;
+      document.getElementById('detail').innerHTML =
+        '<div class="empty">点击左侧图谱中的任意节点，查看其属性与关系。</div>';
+      draw();
+    }
+  });
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    var sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    var factor = Math.exp(-e.deltaY * 0.0012);
+    var k2 = Math.min(3.2, Math.max(0.22, view.k * factor));
+    var p = screenToWorld(sx, sy);
+    view.k = k2;
+    view.x = sx - p.x * k2;
+    view.y = sy - p.y * k2;
+    draw();
+  }, { passive: false });
+
+  document.getElementById('zin').onclick = function () { view.k = Math.min(3.2, view.k * 1.25); draw(); };
+  document.getElementById('zout').onclick = function () { view.k = Math.max(0.22, view.k / 1.25); draw(); };
+  document.getElementById('zfit').onclick = fit;
+
+  function fit() {
+    var xs = NODES.map(function (n) { return n.x; }), ys = NODES.map(function (n) { return n.y; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var pad = 70;
+    var k = Math.min(W / (maxX - minX + pad * 2), H / (maxY - minY + pad * 2));
+    view.k = Math.max(0.25, Math.min(1.6, k));
+    view.x = W / 2 - (minX + maxX) / 2 * view.k;
+    view.y = H / 2 - (minY + maxY) / 2 * view.k;
+    draw();
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  node detail
+   * ------------------------------------------------------------------ */
+  function selectNode(n) {
+    selected = n;
+    showTab('detail');
+    renderDetail(n);
+    draw();
+  }
+
+  function renderDetail(n) {
+    var st = LABEL[n.label] || { c: '#8899aa', cn: '节点' };
+    var keys = Object.keys(n).filter(function (k) {
+      return ['id', 'label', 'x', 'y', 'vx', 'vy'].indexOf(k) < 0;
+    });
+    var html = '<div class="dtitle"><i class="dot" style="background:' + st.c + '"></i>' +
+      esc(nodeName(n)) + '</div>' +
+      '<div class="dsub">标签 <b style="color:' + st.c + '">:' + n.label + '</b> · 内部 id <code>' +
+      esc(n.id) + '</code></div><div class="kv">';
+    keys.forEach(function (k) {
+      html += '<div class="k">' + esc(PROP_CN[k] || k) + '</div><div class="v">' + esc(n[k]) + '</div>';
+    });
+    html += '</div>';
+
+    var groups = {};
+    adj.get(n.id).forEach(function (l) {
+      var out = l.source === n.id;
+      var other = byId.get(out ? l.target : l.source);
+      var type = l.type;
+      var g = groups[type] || (groups[type] = []);
+      g.push({ other: other, out: out, weeks: l.weeks });
+    });
+
+    Object.keys(groups).forEach(function (type) {
+      html += '<div class="relhead">' + (REL[type] ? REL[type].cn : type) +
+        ' <span style="font-family:ui-monospace,monospace;font-size:11px">:' + type + '</span></div>';
+      groups[type].forEach(function (r) {
+        var o = r.other;
+        var col = LABEL[o.label] ? LABEL[o.label].c : '#8899aa';
+        html += '<div class="rel" data-id="' + esc(o.id) + '">' +
+          '<i class="dot" style="background:' + col + '"></i>' +
+          '<span>' + esc(nodeName(o)) + '</span>' +
+          (r.weeks ? '<span class="arrow">' + esc(r.weeks) + '</span>' : '') +
+          '<span class="t">' + esc(o.label) + '</span></div>';
+      });
+    });
+
+    var d = document.getElementById('detail');
+    d.innerHTML = html;
+    d.querySelectorAll('.rel').forEach(function (el) {
+      el.onclick = function () { var o = byId.get(el.dataset.id); if (o) selectNode(o); };
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  tabs
+   * ------------------------------------------------------------------ */
+  function showTab(name) {
+    document.querySelectorAll('.tabs button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === name);
+    });
+    document.querySelectorAll('.pane').forEach(function (p) {
+      p.classList.toggle('on', p.id === 'pane-' + name);
+    });
+  }
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.onclick = function () { showTab(b.dataset.tab); };
+  });
+
+  /* ------------------------------------------------------------------ *
+   *  mini-Cypher engine
+   * ------------------------------------------------------------------ */
+  function lex(src) {
+    var out = [], i = 0, n = src.length, c, s, q, two;
+    function isId(ch) { return /[A-Za-z0-9_\u4e00-\u9fa5]/.test(ch); }
+    while (i < n) {
+      c = src[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '"' || c === "'") {
+        q = c; i++; s = '';
+        while (i < n && src[i] !== q) {
+          if (src[i] === '\\' && i + 1 < n) { s += src[i + 1]; i += 2; continue; }
+          s += src[i++];
+        }
+        i++; out.push({ k: 'str', v: s }); continue;
+      }
+      if (c >= '0' && c <= '9') {
+        s = '';
+        while (i < n && /[0-9.]/.test(src[i])) s += src[i++];
+        out.push({ k: 'num', v: parseFloat(s) }); continue;
+      }
+      if (isId(c)) {
+        s = '';
+        while (i < n && isId(src[i])) s += src[i++];
+        out.push({ k: 'id', v: s }); continue;
+      }
+      two = src.substr(i, 2);
+      if (['>=', '<=', '<>', '!=', '->', '<-'].indexOf(two) >= 0) { out.push({ k: 'op', v: two }); i += 2; continue; }
+      out.push({ k: 'op', v: c }); i++;
+    }
+    return out;
+  }
+
+  function parseQuery(src) {
+    var toks = lex(src), p = 0, auto = 0;
+    var peek = function (o) { return toks[p + (o || 0)]; };
+    function isKw(w, o) {
+      var t = peek(o);
+      return t && t.k === 'id' && t.v.toUpperCase() === w;
+    }
+    function eat(k, v) {
+      var t = peek();
+      if (t && t.k === k && (v === undefined || String(t.v).toUpperCase() === String(v).toUpperCase())) {
+        p++; return t;
+      }
+      return null;
+    }
+    function expect(k, v) {
+      var t = eat(k, v);
+      if (!t) throw new Error('语法错误：期望「' + (v || k) + '」，实际「' + (peek() ? peek().v : '语句结束') + '」');
+      return t;
+    }
+    var KEYWORDS = ['MATCH', 'WHERE', 'RETURN', 'LIMIT', 'ORDER', 'SKIP', 'WITH', 'CREATE', 'MERGE', 'DELETE', 'SET'];
+
+    function atClause() {
+      var t = peek();
+      return t && t.k === 'id' && KEYWORDS.indexOf(t.v.toUpperCase()) >= 0;
+    }
+
+    function parseElement() {
+      expect('op', '(');
+      var v = null, label = null, props = {};
+      if (peek() && peek().k === 'id' && !atClause()) { v = peek().v; p++; }
+      if (eat('op', ':')) label = expect('id').v;
+      if (eat('op', '{')) {
+        while (!(peek() && peek().k === 'op' && peek().v === '}')) {
+          var k = expect('id').v; expect('op', ':');
+          var t = peek(); p++;
+          props[k] = t.k === 'str' || t.k === 'num' ? t.v : t.v;
+          if (!eat('op', ',')) break;
+        }
+        expect('op', '}');
+      }
+      expect('op', ')');
+      return { v: v || ('_anon' + (auto++)), label: label, props: props };
+    }
+
+    function parseRelBody() {
+      var rvar = null, types = null;
+      if (!(peek() && peek().k === 'op' && peek().v === '[')) return { rvar: rvar, types: types };
+      p++;
+      if (peek() && peek().k === 'id') { rvar = peek().v; p++; }
+      if (eat('op', ':')) {
+        types = [expect('id').v];
+        while (peek() && peek().k === 'op' && peek().v === '|') { p++; types.push(expect('id').v); }
+      } else {
+        types = null;
+      }
+      expect('op', ']');
+      return { rvar: rvar, types: types };
+    }
+
+    function parsePaths() {
+      var paths = [];
+      do {
+        var el = parseElement();
+        var elements = [el], rels = [];
+        while (true) {
+          var t = peek();
+          if (!t || t.k !== 'op') break;
+          var dir = null;
+          if (t.v === '<-') { p++; dir = 'in'; }
+          else if (t.v === '-') { p++; dir = 'out'; }
+          else break;
+          var body = parseRelBody();
+          var t2 = peek();
+          if (t2 && t2.k === 'op' && t2.v === '->') { p++; dir = dir === 'out' ? 'out' : 'both'; }
+          else if (t2 && t2.k === 'op' && t2.v === '-') { p++; dir = dir === 'out' ? 'both' : dir; }
+          rels.push({ dir: dir, types: body.types, rvar: body.rvar });
+          elements.push(parseElement());
+        }
+        paths.push({ elements: elements, rels: rels });
+      } while (eat('op', ','));
+      return paths;
+    }
+
+    function parseOperand() {
+      var t = peek();
+      if (!t) throw new Error('语法错误：表达式不完整');
+      if (t.k === 'id') {
+        p++;
+        if (eat('op', '.')) return { t: 'prop', v: t.v, prop: expect('id').v };
+        return { t: 'var', v: t.v };
+      }
+      if (t.k === 'str' || t.k === 'num') { p++; return { t: 'lit', v: t.v }; }
+      if (t.k === 'op' && (t.v === '(' || t.v === '-')) {
+        if (t.v === '-') { p++; var o = parseOperand(); return { t: 'neg', e: o }; }
+        p++; var e = parseExpr(); expect('op', ')'); return e;
+      }
+      throw new Error('语法错误：无法解析「' + (t.v === undefined ? t.k : t.v) + '」');
+    }
+    function parseCmp() {
+      var left = parseOperand(), t = peek();
+      if (t && t.k === 'op' && ['=', '<>', '!=', '>', '<', '>=', '<='].indexOf(t.v) >= 0) {
+        p++; return { t: 'cmp', op: t.v === '!=' ? '<>' : t.v, l: left, r: parseOperand() };
+      }
+      if (t && t.k === 'id') {
+        var w = t.v.toUpperCase();
+        if (w === 'CONTAINS' || w === 'IN') { p++; return { t: 'cmp', op: w, l: left, r: parseOperand() }; }
+        if (w === 'STARTS' || w === 'ENDS') {
+          p++; if (isKw('WITH')) p++;
+          return { t: 'cmp', op: w + ' WITH', l: left, r: parseOperand() };
+        }
+      }
+      return { t: 'truthy', e: left };
+    }
+    function parseAnd() {
+      var l = parseCmp();
+      while (isKw('AND')) { p++; l = { t: 'and', l: l, r: parseCmp() }; }
+      return l;
+    }
+    function parseExpr() {
+      var l = parseAnd();
+      while (isKw('OR')) { p++; l = { t: 'or', l: l, r: parseAnd() }; }
+      return l;
+    }
+
+    function parseReturn() {
+      var items = [];
+      do {
+        if (isKw('DISTINCT')) { p++; continue; }
+        var item;
+        if (isKw('COUNT')) {
+          p++; expect('op', '(');
+          if (peek() && peek().v === '*') p++;
+          else { expect('id'); }
+          expect('op', ')');
+          item = { kind: 'count' };
+        } else if (peek() && peek().k === 'op' && peek().v === '*') {
+          p++; item = { kind: 'all' };
+        } else if (peek() && peek().k === 'id') {
+          var vn = peek().v; p++;
+          if (eat('op', '.')) item = { kind: 'prop', v: vn, prop: expect('id').v };
+          else item = { kind: 'node', v: vn };
+        } else {
+          throw new Error('语法错误：RETURN 子句无法解析');
+        }
+        if (isKw('AS')) { p++; item.alias = expect('id').v; }
+        items.push(item);
+      } while (eat('op', ','));
+      return items;
+    }
+
+    var q = { patterns: [], where: null, ret: null, limit: Infinity, order: null };
+    while (p < toks.length) {
+      var t = peek();
+      if (!t) break;
+      if (t.k === 'id') {
+        var kw = t.v.toUpperCase();
+        if (kw === 'MATCH') { p++; q.patterns = q.patterns.concat(parsePaths()); continue; }
+        if (kw === 'WHERE') { p++; q.where = parseExpr(); continue; }
+        if (kw === 'RETURN') { p++; q.ret = parseReturn(); continue; }
+        if (kw === 'LIMIT') { p++; var lt = expect('num'); q.limit = Math.max(0, lt.v | 0); continue; }
+        if (kw === 'ORDER') { p++; if (isKw('BY')) p++; var on = expect('id').v; var asc = true;
+          if (isKw('ASC') || isKw('DESC')) { asc = peek().v.toUpperCase() === 'ASC'; p++; }
+          q.order = { v: on, asc: asc }; continue; }
+        if (kw === 'OPTIONAL') { p++; continue; }
+      }
+      throw new Error('语法错误：无法识别的片段「' + (t.v === undefined ? t.k : t.v) + '」');
+    }
+    if (!q.patterns.length) throw new Error('查询缺少 MATCH 子句');
+    if (!q.ret || !q.ret.length) throw new Error('查询缺少 RETURN 子句');
+    return q;
+  }
+
+  function matchesEl(el, node) {
+    if (el.label && node.label.toLowerCase() !== el.label.toLowerCase()) return false;
+    var ok = true;
+    Object.keys(el.props).forEach(function (k) {
+      if (String(node[k]) !== String(el.props[k])) ok = false;
+    });
+    return ok;
+  }
+
+  function matchAll(patternList, cb) {
+    var out = [];
+    function walkPath(pi, ei, env) {
+      if (pi >= patternList.length) { cb(env, out); return; }
+      var path = patternList[pi];
+      if (ei >= path.elements.length) { walkPath(pi + 1, 0, env); return; }
+      var el = path.elements[ei];
+      if (ei === 0) {
+        var cands = env[el.v] ? [env[el.v]] : NODES;
+        for (var i = 0; i < cands.length; i++) {
+          var n0 = cands[i];
+          if (!matchesEl(el, n0)) continue;
+          var e0 = Object.assign({}, env); e0[el.v] = n0;
+          walkPath(pi, 1, e0);
+        }
+        return;
+      }
+      var rel = path.rels[ei - 1];
+      var prev = env[path.elements[ei - 1].v];
+      if (!prev) return;
+      var links = adj.get(prev.id) || [];
+      for (var j = 0; j < links.length; j++) {
+        var l = links[j], nxt = null;
+        if (rel.dir === 'out' && l.source === prev.id) nxt = l.target;
+        else if (rel.dir === 'in' && l.target === prev.id) nxt = l.source;
+        else if (rel.dir === 'both') nxt = l.source === prev.id ? l.target : (l.target === prev.id ? l.source : null);
+        if (!nxt) continue;
+        if (rel.types && rel.types.indexOf(l.type) < 0) continue;
+        var node = byId.get(nxt);
+        if (env[el.v] && env[el.v].id !== node.id) continue;
+        if (!matchesEl(el, node)) continue;
+        var e2 = Object.assign({}, env);
+        if (!e2[el.v]) e2[el.v] = node;
+        if (rel.rvar) e2[rel.rvar] = l;
+        walkPath(pi, ei + 1, e2);
+      }
+    }
+    walkPath(0, 0, {});
+    return out;
+  }
+
+  function valOf(ast, env) {
+    if (!ast) return null;
+    switch (ast.t) {
+      case 'lit': return ast.v;
+      case 'var': return env[ast.v] ? env[ast.v] : null;
+      case 'prop': {
+        var n = env[ast.v];
+        if (!n) return null;
+        return n[ast.prop];
+      }
+      case 'neg': { var v = valOf(ast.e, env); return typeof v === 'number' ? -v : v; }
+      case 'cmp': {
+        var a = valOf(ast.l, env), b = valOf(ast.r, env);
+        if (ast.op === '=') return cmpEq(a, b);
+        if (ast.op === '<>') return !cmpEq(a, b);
+        if (ast.op === 'CONTAINS') return String(a == null ? '' : a).indexOf(String(b)) >= 0;
+        if (ast.op === 'STARTS WITH') return String(a == null ? '' : a).startsWith(String(b));
+        if (ast.op === 'ENDS WITH') return String(a == null ? '' : a).endsWith(String(b));
+        if (ast.op === 'IN') return Array.isArray(b) ? b.indexOf(a) >= 0 : false;
+        if (ast.op === '>') return cmpVals(a, b) > 0;
+        if (ast.op === '<') return cmpVals(a, b) < 0;
+        if (ast.op === '>=') return cmpVals(a, b) >= 0;
+        if (ast.op === '<=') return cmpVals(a, b) <= 0;
+        return false;
+      }
+      case 'and': return valOf(ast.l, env) && valOf(ast.r, env);
+      case 'or': return valOf(ast.l, env) || valOf(ast.r, env);
+      case 'truthy': { var t = valOf(ast.e, env); return !!(t && t !== 0); }
+    }
+    return null;
+  }
+  function cmpEq(a, b) {
+    if (a === b) return true;
+    if (a == null || b == null) return false;
+    return String(a) === String(b);
+  }
+  function isNumLike(v) {
+    return typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)));
+  }
+  function cmpVals(a, b) {
+    if (isNumLike(a) && isNumLike(b)) {
+      var x = Number(a), y = Number(b);
+      return x < y ? -1 : x > y ? 1 : 0;
+    }
+    var s = String(a == null ? '' : a), t = String(b == null ? '' : b);
+    return s < t ? -1 : s > t ? 1 : 0;
+  }
+
+  /* query execution */
+  var DEFAULT_Q = [
+    'MATCH (c:Course)-[:TAUGHT_BY]->(t:Teacher)',
+    'RETURN c.code AS 课程编号, c.name AS 课程名, t.name AS 任课老师',
+    'LIMIT 20'
+  ].join('\n');
+
+  var EXAMPLES = [
+    { label: '课程总表', q: 'MATCH (c:Course)\nRETURN c.code AS 课程编号, c.name AS 课程名, c.credit AS 学分, c.hours AS 学时' },
+    { label: '某老师的课', q: 'MATCH (t:Teacher {name:"徐洪伟"})<-[:TAUGHT_BY]-(c:Course)\nRETURN c.name AS 课程, t.name AS 教师' },
+    { label: '教室课表', q: 'MATCH (c:Course)-[:HELD_IN]->(r:Classroom)\nWHERE r.room CONTAINS "T-3"\nRETURN r.name AS 教室, c.name AS 课程' },
+    { label: '某班课表', q: 'MATCH (cl:Class)-[:ENROLLS_IN]->(c:Course)-[:SCHEDULED_AT]->(ts:TimeSlot)\nWHERE cl.name CONTAINS "虚拟现实"\nRETURN cl.name AS 班级, c.name AS 课程, ts.name AS 时间' },
+    { label: '时间冲突排查', q: 'MATCH (c1:Course)-[:SCHEDULED_AT]->(ts:TimeSlot)<-[:SCHEDULED_AT]-(c2:Course)\nWHERE c1.code < c2.code\nRETURN ts.name AS 时间段, c1.name AS 课程A, c2.name AS 课程B' },
+    { label: '统计关系数', q: 'MATCH (c:Course)-[r:TAUGHT_BY]->(t:Teacher)\nRETURN count(*)' }
+  ];
+
+  var resultEl = document.getElementById('result');
+  var statusEl = document.getElementById('qstatus');
+  var edit = document.getElementById('cypher');
+
+  function runQuery(src) {
+    var t0 = performance.now();
+    try {
+      var q = parseQuery(src);
+      var rows = [];
+      matchAll(q.patterns, function (env) { rows.push(env); });
+      if (q.where) rows = rows.filter(function (env) { return !!valOf(q.where, env); });
+
+      var head = q.ret.map(function (it) {
+        if (it.alias) return it.alias;
+        if (it.kind === 'count') return 'count(*)';
+        if (it.kind === 'node') return it.v;
+        if (it.kind === 'prop') return it.v + '.' + it.prop;
+        return '*';
+      });
+
+      var data = rows.map(function (env) {
+        var row = [];
+        q.ret.forEach(function (it) {
+          if (it.kind === 'count') row.push(1);
+          else if (it.kind === 'node') row.push(env[it.v]);
+          else if (it.kind === 'prop') row.push(env[it.v] ? env[it.v][it.prop] : null);
+          else row.push(env);
+        });
+        return row;
+      });
+
+      // count(*) collapse
+      if (q.ret.length === 1 && q.ret[0].kind === 'count') {
+        data = [[data.length]];
+      }
+
+      // dedupe
+      var seen = new Set();
+      data = data.filter(function (r) {
+        var k = JSON.stringify(r, function (key, v) { return v && v.id ? v.id : v; });
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      });
+
+      if (q.order) {
+        var vn = q.order.v;
+        data.sort(function (a, b) {
+          var ia = q.ret.findIndex(function (it) {
+            return (it.kind === 'node' || it.kind === 'prop') && (it.v === vn || it.alias === vn);
+          });
+          if (ia < 0) return 0;
+          var av = a[ia], bv = b[ia];
+          if (av && av.label) av = nodeName(av);
+          if (bv && bv.label) bv = nodeName(bv);
+          var r = av < bv ? -1 : av > bv ? 1 : 0;
+          return q.order.asc ? r : -r;
+        });
+      }
+
+      var total = data.length;
+      data = data.slice(0, Math.min(q.limit, 500));
+
+      // render
+      var html = '<table><thead><tr>';
+      head.forEach(function (h) { html += '<th>' + esc(h) + '</th>'; });
+      html += '</tr></thead><tbody>';
+      if (!data.length) {
+        html += '<tr><td colspan="' + head.length + '"><div class="empty">没有匹配的结果</div></td></tr>';
+      }
+      var hl = new Set();
+      data.forEach(function (row) {
+        html += '<tr>';
+        row.forEach(function (cell) {
+          if (cell && cell.label) {
+            hl.add(cell.id);
+            var col = LABEL[cell.label] ? LABEL[cell.label].c : '#8899aa';
+            html += '<td><span class="badge" style="color:' + col + '">' + esc(cell.label) + '</span> ' +
+              esc(nodeName(cell)) + '</td>';
+          } else {
+            html += '<td>' + esc(cell == null ? '—' : cell) + '</td>';
+          }
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      resultEl.innerHTML = html;
+
+      highlight = hl;
+      statusEl.textContent = total + ' 条 · ' + (performance.now() - t0).toFixed(1) + ' ms';
+      statusEl.style.color = '';
+      draw();
+    } catch (err) {
+      resultEl.innerHTML = '<div class="err">' + esc(err.message) + '</div>';
+      statusEl.textContent = '语法错误';
+      statusEl.style.color = '#f87171';
+      highlight = null;
+      draw();
+    }
+  }
+
+  document.getElementById('run').onclick = function () { runQuery(edit.value); };
+  document.getElementById('reset').onclick = function () { edit.value = DEFAULT_Q; runQuery(DEFAULT_Q); };
+  edit.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runQuery(edit.value); }
+  });
+  document.getElementById('examples').innerHTML = EXAMPLES.map(function (ex, i) {
+    return '<span class="ex" data-i="' + i + '">' + esc(ex.label) + '</span>';
+  }).join('');
+  document.getElementById('examples').addEventListener('click', function (e) {
+    var el = e.target.closest('.ex'); if (!el) return;
+    edit.value = EXAMPLES[+el.dataset.i].q;
+    showTab('query');
+    runQuery(edit.value);
+  });
+
+  /* ------------------------------------------------------------------ *
+   *  search
+   * ------------------------------------------------------------------ */
+  var searchEl = document.getElementById('search');
+  searchEl.addEventListener('input', function () {
+    var q = searchEl.value.trim().toLowerCase();
+    if (!q) { searchHit = null; draw(); return; }
+    searchHit = new Set();
+    NODES.forEach(function (n) {
+      var hay = [n.name, n.code, n.room, n.title, n.major, n.weekday, n.periods].join(' ').toLowerCase();
+      if (hay.indexOf(q) >= 0) searchHit.add(n.id);
+    });
+    draw();
+  });
+  searchEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && searchHit && searchHit.size) {
+      var first = NODES.find(function (n) { return searchHit.has(n.id); });
+      if (first) selectNode(first);
+    }
+  });
+
+  /* ------------------------------------------------------------------ *
+   *  schema tab
+   * ------------------------------------------------------------------ */
+  var SCHEMA_NODES = [
+    { l: 'Course', r: '课程', p: 'code, name, credit, hours' },
+    { l: 'Teacher', r: '教师', p: 'name, title, role' },
+    { l: 'Classroom', r: '教室', p: 'name, campus, room' },
+    { l: 'Class', r: '班级', p: 'name, major, grade, size' },
+    { l: 'TimeSlot', r: '时间段', p: 'name, weekday, periods, time' }
+  ];
+  var SCHEMA_RELS = [
+    { a: 'Course', t: 'TAUGHT_BY', b: 'Teacher', p: '' },
+    { a: 'Course', t: 'HELD_IN', b: 'Classroom', p: 'weeks' },
+    { a: 'Course', t: 'SCHEDULED_AT', b: 'TimeSlot', p: 'weeks' },
+    { a: 'Class', t: 'ENROLLS_IN', b: 'Course', p: '' }
+  ];
+  document.getElementById('schema').innerHTML =
+    '<div class="h2">节点标签 Node Labels</div>' +
+    SCHEMA_NODES.map(function (s) {
+      var col = LABEL[s.l].c;
+      return '<div class="snode"><i class="dot" style="background:' + col + '"></i>' +
+        '<span class="nm">:' + s.l + '</span><span style="color:#8ea3c2">' + s.r + '</span>' +
+        '<span class="pr">' + s.p + '</span></div>';
+    }).join('') +
+    '<div class="h2">关系类型 Relationship Types</div>' +
+    SCHEMA_RELS.map(function (s) {
+      return '<div class="srel"><span style="color:' + LABEL[s.a].c + '">:' + s.a + '</span>' +
+        '<span class="arrow">-</span><span class="ty">[:' + s.t + ']</span><span class="arrow">-&gt;</span>' +
+        '<span style="color:' + LABEL[s.b].c + '">:' + s.b + '</span>' +
+        (s.p ? '<span class="pr" style="margin-left:auto;color:#8ea3c2">' + s.p + '</span>' : '') +
+        '</div>';
+    }).join('') +
+    '<div class="h2">Cypher 语法支持</div>' +
+    '<div class="note">支持 <b>MATCH / WHERE / RETURN / ORDER BY / LIMIT</b>，' +
+    '节点模式 <code>(v:Label {prop:"value"})</code>，关系模式 <code>-[:TYPE]-&gt;</code>、' +
+    '<code>&lt;-[:TYPE]-</code>、<code>-[:TYPE]-</code>（无向），' +
+    '多跳路径 <code>(a)-[:R1]-&gt;(b)-[:R2]-&gt;(c)</code>，' +
+    '条件运算符 <code>= &lt;&gt; &gt; &lt; &gt;= &lt;= CONTAINS STARTS WITH ENDS WITH</code>，' +
+    '逻辑 <code>AND / OR</code>，聚合 <code>count(*)</code>。</div>' +
+    '<div class="note">共 <b>' + NODES.length + '</b> 个节点、<b>' + LINKS.length + '</b> 条关系。' +
+    '课程编号 C001–C0' + String(counts.Course).padStart(2, '0') + ' 由本库按首次上课顺序自动编码；' +
+    '「班级」节点依据课程所属专业与年级派生（源 .ics 不含班级字段）。</div>';
+
+  /* ------------------------------------------------------------------ *
+   *  boot
+   * ------------------------------------------------------------------ */
+  var raf = null;
+  function loop() {
+    if (sim.running) {
+      tick();
+      draw();
+      raf = requestAnimationFrame(loop);
+    } else {
+      raf = null;
+      draw();
+    }
+  }
+  function start() {
+    sim.running = true;
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', function () { resize(); });
+
+  function selftest() {
+    var cases = [
+      DEFAULT_Q,
+      'MATCH (c:Course)\nRETURN c.code, c.name, c.credit, c.hours',
+      'MATCH (t:Teacher {name:"徐洪伟"})<-[:TAUGHT_BY]-(c:Course)\nRETURN c.name AS 课程, t.name AS 教师',
+      'MATCH (c:Course)-[:HELD_IN]->(r:Classroom)\nWHERE r.room CONTAINS "T-3"\nRETURN r.room AS 教室, c.name AS 课程',
+      'MATCH (cl:Class)-[:ENROLLS_IN]->(c:Course)-[:SCHEDULED_AT]->(ts:TimeSlot)\nWHERE cl.name CONTAINS "虚拟现实"\nRETURN cl.name AS 班级, c.name AS 课程, ts.name AS 时间',
+      'MATCH (c1:Course)-[:SCHEDULED_AT]->(ts:TimeSlot)<-[:SCHEDULED_AT]-(c2:Course)\nWHERE c1.code < c2.code\nRETURN ts.name AS 时间段, c1.name AS A, c2.name AS B',
+      'MATCH (c:Course)-[r:TAUGHT_BY]->(t:Teacher)\nRETURN count(*)',
+      'MATCH (n)\nRETURN n LIMIT 3',
+      'MATCH (c:Course)-[:HELD_IN]->(r:Classroom)\nRETURN c.name AS 课程, r.room AS 教室\nORDER BY 课程\nLIMIT 4',
+      'MATCH (c:Course RETURN c.name',
+      'MATCH (c:Course) WHERE c.name CONTAINS "数据" RETURN c.name, c.code'
+    ];
+    var lines = cases.map(function (q) {
+      runQuery(q);
+      var err = document.querySelector('#result .err');
+      var empty = document.querySelector('#result .empty');
+      var rows = document.querySelectorAll('#result tbody tr').length;
+      var st = err ? 'ERR  ' + err.textContent.slice(0, 60) : (empty ? 'ZERO' : 'OK ' + rows);
+      return st + '  <<  ' + q.replace(/\s+/g, ' ');
+    });
+    var pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.textContent = lines.join('\n');
+    document.body.appendChild(pre);
+  }
+  if (/[?&]selftest/.test(location.search)) selftest();
+
+  resize();
+  document.getElementById('detail').innerHTML =
+    '<div class="empty">点击左侧图谱中的任意节点，查看其属性与关系。</div>';
+  edit.value = DEFAULT_Q;
+  runQuery(DEFAULT_Q);
+  // settle layout before first paint
+  for (var s = 0; s < 320; s++) tick();
+  fit();
+  draw();
+  start();
+  setTimeout(fit, 600);
+})();
+</script>
+</body>
+</html>
